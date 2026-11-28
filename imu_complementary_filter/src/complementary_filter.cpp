@@ -39,6 +39,15 @@
 
 namespace imu_tools {
 
+namespace {
+
+bool isZeroAcceleration(double ax, double ay, double az)
+{
+    return ax == 0.0 && ay == 0.0 && az == 0.0;
+}
+
+}  // namespace
+
 const double ComplementaryFilter::kGravity = 9.81;
 const double ComplementaryFilter::gamma_ = 0.01;
 // Bias estimation steady state thresholds
@@ -165,6 +174,8 @@ void ComplementaryFilter::update(double ax, double ay, double az, double wx,
 {
     if (!initialized_)
     {
+        if (isZeroAcceleration(ax, ay, az)) return;
+
         // First time - ignore prediction:
         getMeasurement(ax, ay, az, q0_, q1_, q2_, q3_);
         initialized_ = true;
@@ -209,6 +220,8 @@ void ComplementaryFilter::update(double ax, double ay, double az, double wx,
 {
     if (!initialized_)
     {
+        if (isZeroAcceleration(ax, ay, az)) return;
+
         // First time - ignore prediction:
         getMeasurement(ax, ay, az, mx, my, mz, q0_, q1_, q2_, q3_);
         initialized_ = true;
@@ -391,6 +404,14 @@ void ComplementaryFilter::getAccCorrection(double ax, double ay, double az,
                                            double p3, double& dq0, double& dq1,
                                            double& dq2, double& dq3)
 {
+    if (isZeroAcceleration(ax, ay, az))
+    {
+        // Without a gravity direction, leave the predicted orientation as is.
+        dq0 = 1.0;
+        dq1 = dq2 = dq3 = 0.0;
+        return;
+    }
+
     // Normalize acceleration vector.
     normalizeVector(ax, ay, az);
 
