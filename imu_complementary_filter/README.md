@@ -49,7 +49,11 @@ Here's an example of the filter in operation:
 
 #### Parameters
 
-##### Not Dynamically Reconfigurable Parameters
+##### Dynamically Reconfigurable Parameters
+
+These parameters can be changed while the node is running, for example
+with `ros2 param set /complementary_filter_gain_node do_bias_estimation false`.
+Values of the gains outside \[0, 1\] are rejected.
 
 - `~gain_acc` (`double`, default: `0.01`): Gain for the complementary
   filter, belongs in \[0, 1\].
@@ -58,9 +62,17 @@ Here's an example of the filter in operation:
 - `~bias_alpha` (`double`, default: `0.01`): Bias estimation gain,
   belongs in \[0, 1\].
 - `~do_bias_estimation` (`bool`, default: `true`): Whether to do bias
-  estimation of the angular velocity (gyroscope readings) or not.
+  estimation of the angular velocity (gyroscope readings) or not. When
+  it is disabled at runtime, the last bias estimate is kept and still
+  removed from the angular velocity, so that a bias estimated while
+  stationary can be frozen during motion.
 - `~do_adaptive_gain` (`bool`, default: `true`): Whether to do
   adaptive gain or not.
+- `~orientation_stddev` (`double`, default: `0.0`): Standard deviation
+  of the orientation estimate, used to fill the orientation covariance.
+
+##### Not Dynamically Reconfigurable Parameters
+
 - `~use_mag` (`bool`, default: `false`): Whether to use the magnetic
   field data in the data fusion.
 - `~fixed_frame` (`string`, default: `odom`): The parent frame to be
