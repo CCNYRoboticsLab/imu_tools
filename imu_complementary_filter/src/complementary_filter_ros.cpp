@@ -39,7 +39,30 @@
 #include <tf2/LinearMath/Transform.hpp>
 #include <tf2/LinearMath/Vector3.hpp>
 
+#include <functional>
+#include <string>
+
 namespace imu_tools {
+
+namespace {
+
+// Gains of the filter that must belong in [0, 1].
+bool isUnitIntervalParameter(const std::string& name)
+{
+    return name == "gain_acc" || name == "gain_mag" || name == "bias_alpha";
+}
+
+rcl_interfaces::msg::ParameterDescriptor describe(
+    const std::string& description,
+    const std::string& additional_constraints = "")
+{
+    rcl_interfaces::msg::ParameterDescriptor descriptor;
+    descriptor.description = description;
+    descriptor.additional_constraints = additional_constraints;
+    return descriptor;
+}
+
+}  // namespace
 
 ComplementaryFilterROS::ComplementaryFilterROS()
     : Node("ComplementaryFilterROS"),
@@ -128,17 +151,30 @@ void ComplementaryFilterROS::initializeParams()
         this->declare_parameter<double>("constant_dt", 0.0, descriptor);
     publish_debug_topics_ = this->declare_parameter<bool>(
         "publish_debug_topics", false, descriptor);
-    gain_acc = this->declare_parameter<double>("gain_acc", 0.01, descriptor);
-    gain_mag = this->declare_parameter<double>("gain_mag", 0.01, descriptor);
-    do_bias_estimation =
-        this->declare_parameter<bool>("do_bias_estimation", true, descriptor);
-    bias_alpha =
-        this->declare_parameter<double>("bias_alpha", 0.01, descriptor);
-    do_adaptive_gain =
-        this->declare_parameter<bool>("do_adaptive_gain", true, descriptor);
 
-    orientation_stddev =
-        this->declare_parameter<double>("orientation_stddev", 0.0);
+    // set "Dynamically Reconfigurable Parameters"
+    gain_acc = this->declare_parameter<double>(
+        "gain_acc", 0.01,
+        describe("Gain of the accelerometer correction.",
+                 "Belongs in [0, 1]."));
+    gain_mag = this->declare_parameter<double>(
+        "gain_mag", 0.01,
+        describe("Gain of the magnetometer correction.", "Belongs in [0, 1]."));
+    do_bias_estimation = this->declare_parameter<bool>(
+        "do_bias_estimation", true,
+        describe("Whether to estimate the angular velocity bias. When "
+                 "disabled, the last estimate keeps being applied."));
+    bias_alpha = this->declare_parameter<double>(
+        "bias_alpha", 0.01,
+        describe("Gain of the bias estimation.", "Belongs in [0, 1]."));
+    do_adaptive_gain = this->declare_parameter<bool>(
+        "do_adaptive_gain", true,
+        describe("Whether to reduce the accelerometer gain under linear "
+                 "acceleration."));
+
+    orientation_stddev = this->declare_parameter<double>(
+        "orientation_stddev", 0.0,
+        describe("Standard deviation of the orientation estimate."));
     orientation_variance_ = orientation_stddev * orientation_stddev;
 
     time_jump_threshold =
@@ -152,18 +188,14 @@ void ComplementaryFilterROS::initializeParams()
     if (!filter_.setGainAcc(gain_acc))
         RCLCPP_WARN(this->get_logger(),
                     "Invalid gain_acc passed to ComplementaryFilter.");
-    if (use_mag_)
-    {
-        if (!filter_.setGainMag(gain_mag))
-            RCLCPP_WARN(this->get_logger(),
-                        "Invalid gain_mag passed to ComplementaryFilter.");
-    }
-    if (do_bias_estimation)
-    {
-        if (!filter_.setBiasAlpha(bias_alpha))
-            RCLCPP_WARN(this->get_logger(),
-                        "Invalid bias_alpha passed to ComplementaryFilter.");
-    }
+    // gain_mag and bias_alpha are applied even when they are not used yet,
+    // since bias estimation can be enabled at runtime.
+    if (!filter_.setGainMag(gain_mag) && use_mag_)
+        RCLCPP_WARN(this->get_logger(),
+                    "Invalid gain_mag passed to ComplementaryFilter.");
+    if (!filter_.setBiasAlpha(bias_alpha) && do_bias_estimation)
+        RCLCPP_WARN(this->get_logger(),
+                    "Invalid bias_alpha passed to ComplementaryFilter.");
 
     // check for illegal constant_dt values
     if (constant_dt_ < 0.0)
@@ -176,10 +208,93 @@ void ComplementaryFilterROS::initializeParams()
             constant_dt_);
         constant_dt_ = 0.0;
     }
+
+    // register dynamic reconfigure
+    on_set_parameters_callback_handle_ = this->add_on_set_parameters_callback(
+        std::bind(&ComplementaryFilterROS::onSetParametersCallback, this,
+                  std::placeholders::_1));
+    post_set_parameters_callback_handle_ =
+        this->add_post_set_parameters_callback(
+            std::bind(&ComplementaryFilterROS::postSetParametersCallback, this,
+                      std::placeholders::_1));
+}
+
+rcl_interfaces::msg::SetParametersResult
+ComplementaryFilterROS::onSetParametersCallback(
+    const std::vector<rclcpp::Parameter>& parameters)
+{
+    rcl_interfaces::msg::SetParametersResult result;
+    result.successful = true;
+
+    for (const auto& parameter : parameters)
+    {
+        if (isUnitIntervalParameter(parameter.get_name()) &&
+            parameter.get_type() == rclcpp::ParameterType::PARAMETER_DOUBLE)
+        {
+            const double value = parameter.as_double();
+            if (!(value >= 0.0 && value <= 1.0))
+            {
+                result.successful = false;
+                result.reason = parameter.get_name() + " must be in [0, 1]";
+                break;
+            }
+        }
+    }
+
+    return result;
+}
+
+void ComplementaryFilterROS::postSetParametersCallback(
+    const std::vector<rclcpp::Parameter>& parameters)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+
+    for (const auto& parameter : parameters)
+    {
+        const auto& name = parameter.get_name();
+
+        if (name == "gain_acc")
+        {
+            filter_.setGainAcc(parameter.as_double());
+        } else if (name == "gain_mag")
+        {
+            filter_.setGainMag(parameter.as_double());
+        } else if (name == "bias_alpha")
+        {
+            filter_.setBiasAlpha(parameter.as_double());
+        } else if (name == "do_bias_estimation")
+        {
+            filter_.setDoBiasEstimation(parameter.as_bool());
+
+            // The steady state debug topic is only advertised when bias
+            // estimation is enabled.
+            if (parameter.as_bool() && publish_debug_topics_ &&
+                !state_publisher_)
+            {
+                state_publisher_ = this->create_publisher<std_msgs::msg::Bool>(
+                    "imu/steady_state", 5);
+            }
+        } else if (name == "do_adaptive_gain")
+        {
+            filter_.setDoAdaptiveGain(parameter.as_bool());
+        } else if (name == "orientation_stddev")
+        {
+            const double orientation_stddev = parameter.as_double();
+            orientation_variance_ = orientation_stddev * orientation_stddev;
+        } else
+        {
+            continue;
+        }
+
+        RCLCPP_INFO(this->get_logger(), "Parameter %s set to %s", name.c_str(),
+                    parameter.value_to_string().c_str());
+    }
 }
 
 void ComplementaryFilterROS::imuCallback(ImuMsg::ConstSharedPtr imu_msg_raw)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
+
     checkTimeJump();
 
     const geometry_msgs::msg::Vector3& a = imu_msg_raw->linear_acceleration;
@@ -213,6 +328,8 @@ void ComplementaryFilterROS::imuCallback(ImuMsg::ConstSharedPtr imu_msg_raw)
 void ComplementaryFilterROS::imuMagCallback(ImuMsg::ConstSharedPtr imu_msg_raw,
                                             MagMsg::ConstSharedPtr mag_msg)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
+
     checkTimeJump();
 
     const geometry_msgs::msg::Vector3& a = imu_msg_raw->linear_acceleration;
@@ -280,13 +397,12 @@ void ComplementaryFilterROS::publish(ImuMsg::ConstSharedPtr imu_msg_raw)
     imu_msg->orientation_covariance[7] = 0.0;
     imu_msg->orientation_covariance[8] = orientation_variance_;
 
-    // Account for biases.
-    if (filter_.getDoBiasEstimation())
-    {
-        imu_msg->angular_velocity.x -= filter_.getAngularVelocityBiasX();
-        imu_msg->angular_velocity.y -= filter_.getAngularVelocityBiasY();
-        imu_msg->angular_velocity.z -= filter_.getAngularVelocityBiasZ();
-    }
+    // Account for biases. They are zero unless bias estimation has been
+    // enabled, and are kept when it is disabled at runtime, like the filter
+    // keeps using them.
+    imu_msg->angular_velocity.x -= filter_.getAngularVelocityBiasX();
+    imu_msg->angular_velocity.y -= filter_.getAngularVelocityBiasY();
+    imu_msg->angular_velocity.z -= filter_.getAngularVelocityBiasZ();
 
     imu_publisher_->publish(*imu_msg);
 
@@ -303,7 +419,7 @@ void ComplementaryFilterROS::publish(ImuMsg::ConstSharedPtr imu_msg_raw)
 
         // Publish whether we are in the steady state, when doing bias
         // estimation
-        if (filter_.getDoBiasEstimation())
+        if (filter_.getDoBiasEstimation() && state_publisher_)
         {
             std_msgs::msg::Bool state_msg;
             state_msg.data = filter_.getSteadyState();
