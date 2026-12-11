@@ -41,12 +41,12 @@ Make sure you have git installed:
 
     sudo apt-get install git
 
-Clone this repository into your catkin workspace (e.g., `~/catin_ws/src`; use
+Clone this repository into your catkin workspace (e.g., `~/catkin_ws/src`; use
 the proper branch for your distro, e.g., `melodic`, `noetic`, ...):
 
     git clone -b <YOUR_ROSDISTO> https://github.com/CCNYRoboticsLab/imu_tools.git
 
-Install any dependencies using [rosdep](https://www.ros.org/wiki/rosdep).
+Install any dependencies using [rosdep](https://wiki.ros.org/rosdep).
 
     rosdep install imu_tools
 
@@ -68,8 +68,11 @@ of this repo instead:
 More info
 ---------
 
-All nodes, topics and parameters are documented on [this repo's ROS wiki
-page](https://wiki.ros.org/imu_tools).
+Each package is documented in its README.md:
+
+* [imu_filter_madgwick](imu_filter_madgwick/README.md)
+* [imu_complementary_filter](imu_complementary_filter/README.md)
+* [rviz_imu_plugin](rviz_imu_plugin/README.md)
 
 
 pre-commit formatting checks
