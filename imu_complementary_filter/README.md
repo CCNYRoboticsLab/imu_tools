@@ -4,7 +4,7 @@
 
 The filter should be general enough to use with any IMU which publishes
 angular velocities and linear accelerations (and optionally magnetic
-filed).
+field).
 
 It has been tested with:
 
