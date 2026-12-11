@@ -29,27 +29,44 @@ Todo: similar video from rviz.
 
 ## ROS API
 
-Two drivers are available: `imu_filter_node` and
-`imu_filter_nodelet`. Their parameters and topics are identical.
+Two drivers are available: the standalone node `imu_filter_node` and
+the nodelet `imu_filter_madgwick/ImuFilterNodelet`. Their parameters
+and topics are identical. The launch file
+`launch/imu_filter_madgwick.launch` starts a nodelet manager
+(`imu_manager`) and loads the `imu_filter_madgwick/ImuFilterNodelet`
+nodelet into it.
 
 #### Subscribed Topics
 
 - `imu/data_raw`
-  ([sensor_msgs/msg/Imu](https://docs.ros.org/en/rolling/p/sensor_msgs/msg/Imu.html)):
+  ([sensor_msgs/Imu](https://docs.ros.org/en/noetic/api/sensor_msgs/html/msg/Imu.html)):
   Message containing raw IMU data, including angular velocities and
   linear accelerations.
 - `imu/mag`
-  ([sensor_msgs/msg/MagneticField](https://docs.ros.org/en/rolling/p/sensor_msgs/msg/MagneticField.html)):
-  \[optional\] Magnetic field vector; the type is either
-  `sensor_msgs/MagneticField` or `geometry_msgs/Vector3Stamped`
-  (deprecated), depending on the parameter `use_magnetic_field_msg`
-  (see below)
+  ([sensor_msgs/MagneticField](https://docs.ros.org/en/noetic/api/sensor_msgs/html/msg/MagneticField.html)):
+  \[optional\] Magnetic field vector.
 
 #### Published Topics
 
 - `imu/data`
-  ([sensor_msgs/msg/Imu](https://docs.ros.org/en/rolling/p/sensor_msgs/msg/Imu.html)):
+  ([sensor_msgs/Imu](https://docs.ros.org/en/noetic/api/sensor_msgs/html/msg/Imu.html)):
   The fused Imu message, containing the orientation.
+- `imu/rpy/filtered`
+  ([geometry_msgs/Vector3Stamped](https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/Vector3Stamped.html)):
+  *Debug only:* The roll, pitch and yaw angles corresponding to the
+  filtered orientation. Only published when `~publish_debug_topics` is
+  `true`.
+- `imu/rpy/raw`
+  ([geometry_msgs/Vector3Stamped](https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/Vector3Stamped.html)):
+  *Debug only:* The roll, pitch and yaw angles of the stateless
+  orientation estimate computed from the latest accelerometer and
+  magnetometer readings. Only published when `~publish_debug_topics` is
+  `true` and magnetic field data is used (`~use_mag` is `true`).
+- `imu/orientation_filtered`
+  ([geometry_msgs/PoseStamped](https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/PoseStamped.html)):
+  *Debug only:* The filtered orientation as a pose in the fixed frame,
+  together with the position looked up from TF. Only published when
+  `~publish_debug_topics` is `true`.
 
 #### Parameters
 
@@ -71,23 +88,16 @@ package for details on dynamically reconfigurable parameters.
 - `~mag_bias_z` (`double`, default: `0.0`): Magnetometer bias (hard iron
   correction), z component. Range: -10.0 to 10.0
 - `~orientation_stddev` (`double`, default: `0.0`): Standard deviation
-  of the orientation estimate. Range: 0.0 to 1.0
+  of the orientation estimate. Range: 0.0 to 100.0
 
 ##### Not Dynamically Reconfigurable Parameters
 
-- `~world_frame` (`string`, default: `"nwu"` for Indigo - Kinetic,
-  `"enu"` for Lunar+): The world frame with respect to which the
-  orientation is indicated (see
+- `~world_frame` (`string`, default: `enu`): The world frame with
+  respect to which the orientation is indicated (see
   [REP-145](https://github.com/paulbovbel/rep/blob/5b0c670130da8222ab28d5aba75dce5a26442ffe/rep-0145.rst)).
-  For historic reasons, the old default is "nwu" (North-West-Up). New
-  deployments should use "enu". Valid values: "nwu", "enu",
-  "ned".
+  Valid values: `enu`, `nwu`, `ned`.
 - `~use_mag` (`bool`, default: `true`): Whether to use the magnetic
   field data in the data fusion.
-- `~use_magnetic_field_msg` (`bool`, default: `false` for Hydro and
-  Indigo, `true` for Jade+): If set to `true`, subscribe to the
-  `/imu/mag` topic as a `sensor_msgs/MagneticField`; if set to
-  `false` (deprecated), use `geometry_msgs/Vector3Stamped`.
 - `~fixed_frame` (`string`, default: `odom`): The parent frame to be
   used in `publish_tf`.
 - `~publish_tf` (`bool`, default: `true`): Whether to publish a TF
@@ -100,7 +110,8 @@ package for details on dynamically reconfigurable parameters.
 - `~constant_dt` (`double`, default: `0.0`): The dt to use; if 0.0
   (default), compute dt dynamically from message headers.
 - `~publish_debug_topics` (`bool`, default: `false`): If set to
-  `true`, publish a couple of debug topics.
+  `true`, publish the debug topics `imu/rpy/filtered`, `imu/rpy/raw`
+  and `imu/orientation_filtered`.
 - `~stateless` (`bool`, default: `false`): If set to `true`, don't
   publish a filtered orientation. Instead, publish the stateless
   estimate of the orientation based on the latest accelerometer (and
@@ -108,6 +119,15 @@ package for details on dynamically reconfigurable parameters.
 - `~remove_gravity_vector` (`bool`, default: `false`): If set to
   `true`, subtract the gravity vector from the `acceleration` field
   in the published IMU message.
+- `~time_jump_threshold` (`double`, default: `0.0`): Threshold in
+  seconds for detecting jumps back in time. If the ROS time jumps back
+  by more than this value, the filter is reset. With the default of
+  `0.0`, any jump back in time resets the filter.
+- `~yaw_offset` (`double`, default: `0.0`): Yaw offset in radians that
+  is applied to the published orientation.
+- `~declination` (`double`, default: `0.0`): Magnetic declination in
+  radians. It is subtracted from `~yaw_offset` before the resulting yaw
+  offset is applied to the published orientation.
 
 ## References
 
