@@ -46,6 +46,8 @@
 #include <tf2/LinearMath/Quaternion.hpp>
 #include <tf2_ros/transform_broadcaster.hpp>
 #include <memory>
+#include <mutex>
+#include <vector>
 
 #include "imu_complementary_filter/complementary_filter.h"
 
@@ -80,6 +82,10 @@ class ComplementaryFilterROS : public rclcpp::Node
     rclcpp::Publisher<RpyVectorMsg>::SharedPtr rpy_publisher_;
     rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr state_publisher_;
     tf2_ros::TransformBroadcaster tf_broadcaster_;
+    rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr
+        on_set_parameters_callback_handle_;
+    rclcpp::node_interfaces::PostSetParametersCallbackHandle::SharedPtr
+        post_set_parameters_callback_handle_;
 
     // Parameters:
     bool use_mag_{};
@@ -92,6 +98,9 @@ class ComplementaryFilterROS : public rclcpp::Node
     rclcpp::Duration time_jump_threshold_duration_{0, 0};
 
     // State variables:
+    // Guards the filter and the parameters it uses against concurrent
+    // updates from the parameter callbacks.
+    std::mutex mutex_;
     ComplementaryFilter filter_;
     rclcpp::Time time_prev_;
     rclcpp::Time last_ros_time_;
@@ -102,6 +111,13 @@ class ComplementaryFilterROS : public rclcpp::Node
     void imuMagCallback(ImuMsg::ConstSharedPtr imu_msg_raw,
                         MagMsg::ConstSharedPtr mav_msg);
     void publish(ImuMsg::ConstSharedPtr imu_msg_raw);
+
+    // Reject invalid values of the dynamically reconfigurable parameters.
+    rcl_interfaces::msg::SetParametersResult onSetParametersCallback(
+        const std::vector<rclcpp::Parameter>& parameters);
+    // Apply the dynamically reconfigurable parameters to the filter.
+    void postSetParametersCallback(
+        const std::vector<rclcpp::Parameter>& parameters);
 
     tf2::Quaternion hamiltonToTFQuaternion(double q0, double q1, double q2,
                                            double q3) const;
