@@ -2,6 +2,13 @@
 Changelog for package imu_filter_madgwick
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* READMEs: clean up wiki references, fact-check against rolling code (`#250 <https://github.com/CCNYRoboticsLab/imu_tools/issues/250>`_)
+* Add imu_filter_madgwick README.md migrated from wiki.ros.org (`#247 <https://github.com/CCNYRoboticsLab/imu_tools/issues/247>`_)
+* Fix build with tf2 0.47.0 (removed tf2_ros .h shim headers) (`#248 <https://github.com/CCNYRoboticsLab/imu_tools/issues/248>`_)
+* Contributors: Martin Günther, Tully Foote
+
 2.2.5 (2026-09-09)
 ------------------
 * Use SPDX license tags in package.xml (`#235 <https://github.com/CCNYRoboticsLab/imu_tools/issues/235>`_)

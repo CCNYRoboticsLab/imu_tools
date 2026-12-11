@@ -2,6 +2,15 @@
 Changelog for package imu_complementary_filter
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* READMEs: clean up wiki references, fact-check against rolling code (`#250 <https://github.com/CCNYRoboticsLab/imu_tools/issues/250>`_)
+* Explain adaptive gain thresholds and test the lateral acceleration example (`#245 <https://github.com/CCNYRoboticsLab/imu_tools/issues/245>`_)
+* imu_complementary_filter: Make filter parameters dynamically reconfigurable (`#244 <https://github.com/CCNYRoboticsLab/imu_tools/issues/244>`_)
+* imu_complementary_filter: Handle zero acceleration (`#241 <https://github.com/CCNYRoboticsLab/imu_tools/issues/241>`_)
+* Add imu_complementary_filter README.md migrated from wiki.ros.org (`#243 <https://github.com/CCNYRoboticsLab/imu_tools/issues/243>`_)
+* Contributors: Kartikey Garg, Martin Günther, PhysicalFleet Dev Team, Tully Foote
+
 2.2.5 (2026-09-09)
 ------------------
 * Use SPDX license tags in package.xml (`#235 <https://github.com/CCNYRoboticsLab/imu_tools/issues/235>`_)

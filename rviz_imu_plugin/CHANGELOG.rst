@@ -2,6 +2,13 @@
 Changelog for package rviz_imu_plugin
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* READMEs: clean up wiki references, fact-check against rolling code (`#250 <https://github.com/CCNYRoboticsLab/imu_tools/issues/250>`_)
+* rviz_imu_plugin: Update README
+* Migrate rviz_imu_plugin documentation from wiki.ros.org (`#239 <https://github.com/CCNYRoboticsLab/imu_tools/issues/239>`_)
+* Contributors: Martin Günther, Tully Foote
+
 2.2.5 (2026-09-09)
 ------------------
 * Add missing includes (`#236 <https://github.com/CCNYRoboticsLab/imu_tools/issues/236>`_)
