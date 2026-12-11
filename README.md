@@ -15,7 +15,7 @@ IMU-related filters and visualizers. The repository contains:
   device into an orientation quaternion using a novel approach based on a
   complementary fusion. Based on the work of [2].
 
-* `rviz_imu_plugin` a plugin for rviz which displays `sensor_msgs::Imu` messages
+* `rviz_imu_plugin` a plugin for rviz which displays `sensor_msgs/msg/Imu` messages
 
 [1]: https://www.x-io.co.uk/open-source-imu-and-ahrs-algorithms/
 
@@ -34,26 +34,9 @@ simply:
 
 ### From source (ROS1)
 
-[Create a catkin workspace](https://wiki.ros.org/catkin/Tutorials/create_a_workspace)
-(e.g., `~/catkin_ws/`) and source the `devel/setup.bash` file.
-
-Make sure you have git installed:
-
-    sudo apt-get install git
-
-Clone this repository into your catkin workspace (e.g., `~/catin_ws/src`; use
-the proper branch for your distro, e.g., `melodic`, `noetic`, ...):
-
-    git clone -b <YOUR_ROSDISTO> https://github.com/CCNYRoboticsLab/imu_tools.git
-
-Install any dependencies using [rosdep](https://www.ros.org/wiki/rosdep).
-
-    rosdep install imu_tools
-
-Compile the stack:
-
-    cd ~/catkin_ws
-    catkin_make
+For ROS1 (noetic) instructions, see the noetic branch of this repository:
+<https://github.com/CCNYRoboticsLab/imu_tools/tree/noetic> (its README has
+the catkin workspace instructions).
 
 ### From source (ROS2)
 
@@ -68,8 +51,11 @@ of this repo instead:
 More info
 ---------
 
-All nodes, topics and parameters are documented on [this repo's ROS wiki
-page](https://wiki.ros.org/imu_tools).
+Each package is documented in its README.md:
+
+* [imu_filter_madgwick](imu_filter_madgwick/README.md)
+* [imu_complementary_filter](imu_complementary_filter/README.md)
+* [rviz_imu_plugin](rviz_imu_plugin/README.md)
 
 
 What's next after filtering your IMU?
