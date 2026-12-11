@@ -20,32 +20,39 @@ Here's an example of the filter in operation:
 
 ## ROS API
 
-### complementary_filter_node
+Two drivers are available: the standalone node
+`complementary_filter_node` and the nodelet
+`imu_complementary_filter/ComplementaryFilterNodelet`. Their
+parameters and topics are identical. The launch file
+`launch/complementary_filter.launch` starts a nodelet manager
+(`imu_manager`) and a `complementary_filter_node` instance (node name
+`complementary_filter_gain_node`) with example parameters.
 
 #### Subscribed Topics
 
 - `imu/data_raw`
-  ([sensor_msgs/msg/Imu](https://docs.ros.org/en/rolling/p/sensor_msgs/msg/Imu.html)):
+  ([sensor_msgs/Imu](https://docs.ros.org/en/noetic/api/sensor_msgs/html/msg/Imu.html)):
   Message containing raw IMU data, including angular velocities and
   linear accelerations.
 - `imu/mag`
-  ([sensor_msgs/msg/MagneticField](https://docs.ros.org/en/rolling/p/sensor_msgs/msg/MagneticField.html)):
+  ([sensor_msgs/MagneticField](https://docs.ros.org/en/noetic/api/sensor_msgs/html/msg/MagneticField.html)):
   \[optional\] Magnetic field vector
 
 #### Published Topics
 
 - `imu/data`
-  ([sensor_msgs/msg/Imu](https://docs.ros.org/en/rolling/p/sensor_msgs/msg/Imu.html)):
+  ([sensor_msgs/Imu](https://docs.ros.org/en/noetic/api/sensor_msgs/html/msg/Imu.html)):
   The fused Imu message, containing the orientation.
 - `imu/rpy/filtered`
-  ([geometry_msgs/msg/Vector3](https://docs.ros.org/en/rolling/p/geometry_msgs/msg/Vector3.html)):
+  ([geometry_msgs/Vector3Stamped](https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/Vector3Stamped.html)):
   *Debug only:* The roll, pitch and yaw angles corresponding to the
-  orientation published on the `imu_data` topic. (only published when
+  orientation published on the `imu/data` topic. (only published when
   `publish_debug_topics` == true)
 - `imu/steady_state`
-  ([std_msgs/msg/Bool](https://docs.ros.org/en/rolling/p/std_msgs/msg/Bool.html)):
+  ([std_msgs/Bool](https://docs.ros.org/en/noetic/api/std_msgs/html/msg/Bool.html)):
   *Debug only:* Whether we are in the steady state when doing bias
-  estimation. (only published when `publish_debug_topics` == true)
+  estimation. (only published when `publish_debug_topics` == true and
+  `do_bias_estimation` == true)
 
 #### Parameters
 
@@ -76,6 +83,13 @@ Here's an example of the filter in operation:
   (default), compute dt dynamically from message headers.
 - `~publish_debug_topics` (`bool`, default: `false`): If set to
   `true`, publish a couple of debug topics.
+- `~orientation_stddev` (`double`, default: `0.0`): Standard deviation
+  of the orientation estimate, used to fill the orientation covariance
+  of the published IMU message.
+- `~time_jump_threshold` (`double`, default: `0.0`): Threshold in
+  seconds for detecting jumps back in time. If the ROS time jumps back
+  by more than this value, the filter is reset. With the default of
+  `0.0`, any jump back in time resets the filter.
 
 #### Provided tf Transforms
 
