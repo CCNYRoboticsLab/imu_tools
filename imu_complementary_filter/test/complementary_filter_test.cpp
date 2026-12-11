@@ -106,6 +106,31 @@ TEST_P(ZeroAcceleration, UsesGyroscopeAndResumesGravityCorrection)
 
 INSTANTIATE_TEST_SUITE_P(UpdateOverloads, ZeroAcceleration, testing::Bool());
 
+TEST(ComplementaryFilter, ScalesGainByRelativeAccelerationError)
+{
+    constexpr double ax = 6.5;
+    const double relative_error =
+        (std::hypot(ax, kGravity) - kGravity) / kGravity;
+    const double gain_fraction = (0.2 - relative_error) / 0.1;
+
+    imu_tools::ComplementaryFilter adaptive;
+    adaptive.setDoAdaptiveGain(true);
+    ASSERT_TRUE(adaptive.setGainAcc(kGain));
+
+    imu_tools::ComplementaryFilter fixed;
+    ASSERT_TRUE(fixed.setGainAcc(kGain * gain_fraction));
+
+    for (auto* filter : {&adaptive, &fixed})
+    {
+        filter->update(0.0, 0.0, kGravity, 0.0, 0.0, 0.0, kTimeStep);
+        filter->update(ax, 0.0, kGravity, 0.0, 0.0, 0.0, kTimeStep);
+    }
+
+    double w, x, y, z;
+    fixed.getOrientation(w, x, y, z);
+    expectOrientation(adaptive, w, x, y, z);
+}
+
 TEST(ComplementaryFilter, AppliesMagneticCorrectionWithoutAcceleration)
 {
     imu_tools::ComplementaryFilter filter;

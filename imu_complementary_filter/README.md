@@ -66,8 +66,13 @@ Values of the gains outside \[0, 1\] are rejected.
   it is disabled at runtime, the last bias estimate is kept and still
   removed from the angular velocity, so that a bias estimated while
   stationary can be frozen during motion.
-- `~do_adaptive_gain` (`bool`, default: `true`): Whether to do
-  adaptive gain or not.
+- `~do_adaptive_gain` (`bool`, default: `true`): Scale the accelerometer
+  gain according to how far the measured acceleration magnitude differs
+  from gravity. The filter uses the full gain up to a 10% difference,
+  reduces it linearly between 10% and 20%, and applies no accelerometer
+  correction at 20% or above. For example, a reading of (6.5, 0, 9.81)
+  m/s² leaves about 0.4% of the configured gain. The separate steady-state
+  check for gyro bias estimation uses an absolute threshold of 0.1 m/s².
 - `~orientation_stddev` (`double`, default: `0.0`): Standard deviation
   of the orientation estimate, used to fill the orientation covariance.
 
