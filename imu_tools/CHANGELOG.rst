@@ -2,8 +2,8 @@
 Changelog for package imu_tools
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+2.2.6 (2026-12-11)
+------------------
 * READMEs: clean up wiki references, fact-check against rolling code (`#250 <https://github.com/CCNYRoboticsLab/imu_tools/issues/250>`_)
 * Contributors: Martin Günther
 

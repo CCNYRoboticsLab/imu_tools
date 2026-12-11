@@ -2,8 +2,8 @@
 Changelog for package imu_filter_madgwick
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+2.2.6 (2026-12-11)
+------------------
 * READMEs: clean up wiki references, fact-check against rolling code (`#250 <https://github.com/CCNYRoboticsLab/imu_tools/issues/250>`_)
 * Add imu_filter_madgwick README.md migrated from wiki.ros.org (`#247 <https://github.com/CCNYRoboticsLab/imu_tools/issues/247>`_)
 * Fix build with tf2 0.47.0 (removed tf2_ros .h shim headers) (`#248 <https://github.com/CCNYRoboticsLab/imu_tools/issues/248>`_)

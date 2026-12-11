@@ -2,8 +2,8 @@
 Changelog for package imu_complementary_filter
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+2.2.6 (2026-12-11)
+------------------
 * READMEs: clean up wiki references, fact-check against rolling code (`#250 <https://github.com/CCNYRoboticsLab/imu_tools/issues/250>`_)
 * Explain adaptive gain thresholds and test the lateral acceleration example (`#245 <https://github.com/CCNYRoboticsLab/imu_tools/issues/245>`_)
 * imu_complementary_filter: Make filter parameters dynamically reconfigurable (`#244 <https://github.com/CCNYRoboticsLab/imu_tools/issues/244>`_)

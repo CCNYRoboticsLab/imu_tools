@@ -2,8 +2,8 @@
 Changelog for package rviz_imu_plugin
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+2.2.6 (2026-12-11)
+------------------
 * READMEs: clean up wiki references, fact-check against rolling code (`#250 <https://github.com/CCNYRoboticsLab/imu_tools/issues/250>`_)
 * rviz_imu_plugin: Update README
 * Migrate rviz_imu_plugin documentation from wiki.ros.org (`#239 <https://github.com/CCNYRoboticsLab/imu_tools/issues/239>`_)
