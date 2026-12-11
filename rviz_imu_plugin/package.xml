@@ -5,7 +5,7 @@
     RVIZ plugin for IMU visualization
   </description>
   <license>BSD</license>
-  <url>http://ros.org/wiki/rviz_imu_plugin</url>
+  <url type="repository">https://github.com/CCNYRoboticsLab/imu_tools</url>
   <author email="ivan.dryanovski@gmail.com">Ivan Dryanovski</author>
   <maintainer email="martin.guenther1980@gmail.com">Martin Günther</maintainer>
 

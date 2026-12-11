@@ -7,7 +7,7 @@
   <maintainer email="martin.guenther1980@gmail.com">Martin Günther</maintainer>
   <license>BSD, GPL</license>
 
-  <url>http://ros.org/wiki/imu_tools</url>
+  <url type="repository">https://github.com/CCNYRoboticsLab/imu_tools</url>
 
   <buildtool_depend>catkin</buildtool_depend>
 
