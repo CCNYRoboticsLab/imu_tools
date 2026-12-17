@@ -87,4 +87,13 @@ ament_export_libraries(complementary_filter)
 ament_export_targets(
   export_${PROJECT_NAME}
 )
+ament_export_dependencies(
+  geometry_msgs
+  message_filters
+  rclcpp
+  sensor_msgs
+  std_msgs
+  tf2
+  tf2_ros
+)
 ament_package()
