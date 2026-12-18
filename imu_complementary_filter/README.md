@@ -77,6 +77,10 @@ Values of the gains outside \[0, 1\] are rejected.
   correction at 20% or above. For example, a reading of (6.5, 0, 9.81)
   m/s² leaves about 0.4% of the configured gain. The separate steady-state
   check for gyro bias estimation uses an absolute threshold of 0.1 m/s².
+- `gravity` (`double`, default: `9.81`): Magnitude of gravity in m/s^2,
+  must be a finite value greater than 0. Used for steady-state detection
+  and adaptive gain, e.g. set to `1.62` for the Moon or to simulate
+  lighter gravity.
 - `orientation_stddev` (`double`, default: `0.0`): Standard deviation
   of the orientation estimate, used to fill the orientation covariance.
 

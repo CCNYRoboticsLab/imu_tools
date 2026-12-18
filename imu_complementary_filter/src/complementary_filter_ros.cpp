@@ -136,6 +136,7 @@ void ComplementaryFilterROS::initializeParams()
     bool do_bias_estimation;
     double bias_alpha;
     bool do_adaptive_gain;
+    double gravity;
     double orientation_stddev;
     double time_jump_threshold;
 
@@ -206,6 +207,12 @@ void ComplementaryFilterROS::initializeParams()
         "do_adaptive_gain", true,
         describe("Whether to reduce the accelerometer gain under linear "
                  "acceleration."));
+    gravity = this->declare_parameter<double>(
+        "gravity", 9.81,
+        describe("Magnitude of gravity in m/s^2 used for steady-state "
+                 "detection and adaptive gain, e.g. 1.62 for the Moon or "
+                 "to simulate lighter gravity.",
+                 "Must be > 0."));
 
     orientation_stddev = this->declare_parameter<double>(
         "orientation_stddev", 0.0,
@@ -231,6 +238,9 @@ void ComplementaryFilterROS::initializeParams()
     if (!filter_.setBiasAlpha(bias_alpha) && do_bias_estimation)
         RCLCPP_WARN(this->get_logger(),
                     "Invalid bias_alpha passed to ComplementaryFilter.");
+    if (!filter_.setGravity(gravity))
+        RCLCPP_WARN(this->get_logger(),
+                    "Invalid gravity passed to ComplementaryFilter.");
 
     // check for illegal constant_dt values
     if (constant_dt_ < 0.0)
@@ -274,6 +284,18 @@ ComplementaryFilterROS::onSetParametersCallback(
                 break;
             }
         }
+        if (parameter.get_name() == "gravity" &&
+            parameter.get_type() == rclcpp::ParameterType::PARAMETER_DOUBLE)
+        {
+            const double value = parameter.as_double();
+            if (!(std::isfinite(value) && value > 0.0))
+            {
+                result.successful = false;
+                result.reason =
+                    parameter.get_name() + " must be a finite value > 0";
+                break;
+            }
+        }
     }
 
     return result;
@@ -297,6 +319,9 @@ void ComplementaryFilterROS::postSetParametersCallback(
         } else if (name == "bias_alpha")
         {
             filter_.setBiasAlpha(parameter.as_double());
+        } else if (name == "gravity")
+        {
+            filter_.setGravity(parameter.as_double());
         } else if (name == "do_bias_estimation")
         {
             filter_.setDoBiasEstimation(parameter.as_bool());

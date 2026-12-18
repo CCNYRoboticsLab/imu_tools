@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <limits>
 
 #include "imu_complementary_filter/complementary_filter.h"
 
@@ -129,6 +130,72 @@ TEST(ComplementaryFilter, ScalesGainByRelativeAccelerationError)
     double w, x, y, z;
     fixed.getOrientation(w, x, y, z);
     expectOrientation(adaptive, w, x, y, z);
+}
+
+TEST(ComplementaryFilter, GravityDefaultsToStaticGravity)
+{
+    imu_tools::ComplementaryFilter filter;
+    EXPECT_DOUBLE_EQ(filter.getGravity(), kGravity);
+}
+
+TEST(ComplementaryFilter, SetGravityUpdatesConfiguration)
+{
+    imu_tools::ComplementaryFilter filter;
+
+    ASSERT_TRUE(filter.setGravity(1.62));
+    EXPECT_DOUBLE_EQ(filter.getGravity(), 1.62);
+}
+
+TEST(ComplementaryFilter, RejectsNonPositiveGravity)
+{
+    imu_tools::ComplementaryFilter filter;
+    ASSERT_TRUE(filter.setGravity(3.71));
+
+    EXPECT_FALSE(filter.setGravity(0.0));
+    EXPECT_FALSE(filter.setGravity(-1.0));
+    EXPECT_FALSE(filter.setGravity(std::numeric_limits<double>::infinity()));
+    EXPECT_DOUBLE_EQ(filter.getGravity(), 3.71);
+}
+
+TEST(ComplementaryFilter, GravityControlsSteadyStateAndAdaptiveGain)
+{
+    constexpr double kMoonGravity = 1.62;
+    constexpr double kTilt = 0.5;
+    const double tilted_q0 = std::cos(kTilt / 2.0);
+    const double tilted_q1 = std::sin(kTilt / 2.0);
+
+    imu_tools::ComplementaryFilter moon;
+    ASSERT_TRUE(moon.setGravity(kMoonGravity));
+    moon.setDoAdaptiveGain(true);
+    ASSERT_TRUE(moon.setGainAcc(kGain));
+    moon.update(0.0, 0.0, kMoonGravity, 0.0, 0.0, 0.0, kTimeStep);
+    moon.setOrientation(tilted_q0, tilted_q1, 0.0, 0.0);
+    for (int i = 0; i < 100; i++)
+    {
+        moon.update(0.0, 0.0, kMoonGravity, 0.0, 0.0, 0.0, kTimeStep);
+    }
+    EXPECT_TRUE(moon.getSteadyState());
+    double moon_q0, moon_q1, moon_q2, moon_q3;
+    moon.getOrientation(moon_q0, moon_q1, moon_q2, moon_q3);
+    EXPECT_GT(moon_q0, 0.999);
+    EXPECT_LT(std::fabs(moon_q1), 1e-2);
+
+    imu_tools::ComplementaryFilter earth;
+    earth.setDoAdaptiveGain(true);
+    ASSERT_TRUE(earth.setGainAcc(kGain));
+    earth.update(0.0, 0.0, kGravity, 0.0, 0.0, 0.0, kTimeStep);
+    earth.setOrientation(tilted_q0, tilted_q1, 0.0, 0.0);
+    for (int i = 0; i < 100; i++)
+    {
+        earth.update(0.0, 0.0, kMoonGravity, 0.0, 0.0, 0.0, kTimeStep);
+    }
+    EXPECT_FALSE(earth.getSteadyState());
+    double earth_q0, earth_q1, earth_q2, earth_q3;
+    earth.getOrientation(earth_q0, earth_q1, earth_q2, earth_q3);
+    EXPECT_NEAR(earth_q0, tilted_q0, 1e-9);
+    EXPECT_NEAR(earth_q1, tilted_q1, 1e-9);
+    EXPECT_NEAR(earth_q2, 0.0, 1e-9);
+    EXPECT_NEAR(earth_q3, 0.0, 1e-9);
 }
 
 TEST(ComplementaryFilter, AppliesMagneticCorrectionWithoutAcceleration)

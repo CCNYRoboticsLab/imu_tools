@@ -58,6 +58,7 @@ const double ComplementaryFilter::kDeltaAngularVelocityThreshold = 0.01;
 ComplementaryFilter::ComplementaryFilter()
     : gain_acc_(0.01),
       gain_mag_(0.01),
+      gravity_(kGravity),
       bias_alpha_(0.01),
       do_bias_estimation_(true),
       do_adaptive_gain_(false),
@@ -125,6 +126,21 @@ double ComplementaryFilter::getGainAcc() const
 double ComplementaryFilter::getGainMag() const
 {
     return gain_mag_;
+}
+
+bool ComplementaryFilter::setGravity(double gravity)
+{
+    if (std::isfinite(gravity) && gravity > 0.0)
+    {
+        gravity_ = gravity;
+        return true;
+    } else
+        return false;
+}
+
+double ComplementaryFilter::getGravity() const
+{
+    return gravity_;
 }
 
 bool ComplementaryFilter::getSteadyState() const
@@ -269,7 +285,7 @@ bool ComplementaryFilter::checkState(double ax, double ay, double az, double wx,
                                      double wy, double wz) const
 {
     double acc_magnitude = sqrt(ax * ax + ay * ay + az * az);
-    if (fabs(acc_magnitude - kGravity) > kAccelerationThreshold) return false;
+    if (fabs(acc_magnitude - gravity_) > kAccelerationThreshold) return false;
 
     if (fabs(wx - wx_prev_) > kDeltaAngularVelocityThreshold ||
         fabs(wy - wy_prev_) > kDeltaAngularVelocityThreshold ||
@@ -459,7 +475,7 @@ double ComplementaryFilter::getAdaptiveGain(double alpha, double ax, double ay,
                                             double az)
 {
     double a_mag = sqrt(ax * ax + ay * ay + az * az);
-    double error = fabs(a_mag - kGravity) / kGravity;
+    double error = fabs(a_mag - gravity_) / gravity_;
     double factor;
     double error1 = 0.1;
     double error2 = 0.2;
