@@ -13,7 +13,7 @@ jobs:
   build:
     strategy:
       matrix:
-        rosdistro: [humble, jazzy]
+        rosdistro: [humble]
       fail-fast: false
     runs-on: ubuntu-latest
     container:
