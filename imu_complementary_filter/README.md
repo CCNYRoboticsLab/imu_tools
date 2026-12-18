@@ -82,6 +82,13 @@ Values of the gains outside \[0, 1\] are rejected.
 
 ##### Read-only parameters (require restarting the node)
 
+- `world_frame` (`string`, default: `nwu`): The world frame with
+  respect to which the orientation is indicated (see
+  [REP-145](https://github.com/paulbovbel/rep/blob/5b0c670130da8222ab28d5aba75dce5a26442ffe/rep-0145.rst)).
+  Valid values: `nwu`, `enu`. The default is currently `nwu` for
+  backwards compatibility and is planned to change to `enu` in a future
+  release after the Lyrical distribution (see issue #91); set the
+  parameter explicitly to avoid a behavior change when upgrading.
 - `use_mag` (`bool`, default: `false`): Whether to use the magnetic
   field data in the data fusion.
 - `fixed_frame` (`string`, default: `odom`): The parent frame to be

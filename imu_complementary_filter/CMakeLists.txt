@@ -80,6 +80,10 @@ if(BUILD_TESTING)
   ament_add_gtest(complementary_filter_ros_test
     test/complementary_filter_ros_test.cpp)
   target_link_libraries(complementary_filter_ros_test complementary_filter)
+
+  ament_add_gtest(complementary_filter_ros_enu_test
+    test/complementary_filter_ros_enu_test.cpp)
+  target_link_libraries(complementary_filter_ros_enu_test complementary_filter)
 endif()
 
 ament_export_include_directories(include)

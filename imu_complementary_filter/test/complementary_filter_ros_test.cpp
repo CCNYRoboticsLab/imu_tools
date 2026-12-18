@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <memory>
@@ -143,6 +144,20 @@ class ComplementaryFilterRosTest : public ::testing::Test
                           1.0 - 2.0 * (q.x * q.x + q.y * q.y));
     }
 
+    static double pitch(const ImuMsg& msg)
+    {
+        const auto& q = msg.orientation;
+        const double sinp = 2.0 * (q.w * q.y - q.x * q.z);
+        return std::atan2(sinp, std::sqrt(std::max(0.0, 1.0 - sinp * sinp)));
+    }
+
+    static double yaw(const ImuMsg& msg)
+    {
+        const auto& q = msg.orientation;
+        return std::atan2(2.0 * (q.w * q.z + q.x * q.y),
+                          1.0 - 2.0 * (q.y * q.y + q.z * q.z));
+    }
+
     std::shared_ptr<imu_tools::ComplementaryFilterROS> filter_node_;
     std::shared_ptr<rclcpp::Node> test_node_;
     rclcpp::executors::SingleThreadedExecutor executor_;
@@ -238,6 +253,29 @@ TEST_F(ComplementaryFilterRosTest, TopologyParametersStayReadOnly)
     EXPECT_FALSE(
         filter_node_->set_parameter(rclcpp::Parameter("fixed_frame", "map"))
             .successful);
+    EXPECT_FALSE(
+        filter_node_->set_parameter(rclcpp::Parameter("world_frame", "enu"))
+            .successful);
+}
+
+TEST_F(ComplementaryFilterRosTest, DefaultWorldFrameIsNwu)
+{
+    const double tilt = 0.3;
+    const double ay = kGravity * std::sin(tilt);
+    const double az = kGravity * std::cos(tilt);
+
+    setParameter(rclcpp::Parameter("gain_acc", 1.0));
+    feed(0.0, 0.0, kGravity, 0.0);
+    const ImuMsg level = feedLevel(5, 0.0);
+    EXPECT_NEAR(roll(level), 0.0, 1e-6);
+    EXPECT_NEAR(pitch(level), 0.0, 1e-6);
+    EXPECT_NEAR(yaw(level), 0.0, 1e-6);
+
+    const std::optional<ImuMsg> tilted = feed(0.0, ay, az, 0.0);
+    ASSERT_TRUE(tilted.has_value());
+    EXPECT_NEAR(std::fabs(roll(*tilted)), tilt, 1e-6);
+    EXPECT_NEAR(pitch(*tilted), 0.0, 1e-6);
+    EXPECT_NEAR(yaw(*tilted), 0.0, 1e-6);
 }
 
 }  // namespace
