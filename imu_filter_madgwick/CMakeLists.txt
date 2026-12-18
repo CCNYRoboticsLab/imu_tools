@@ -72,5 +72,14 @@ ament_export_libraries(imu_filter_madgwick)
 ament_export_targets(
   export_${PROJECT_NAME}
 )
+ament_export_dependencies(
+  geometry_msgs
+  rclcpp
+  rclcpp_components
+  sensor_msgs
+  std_msgs
+  tf2_geometry_msgs
+  tf2_ros
+)
 
 ament_package()
