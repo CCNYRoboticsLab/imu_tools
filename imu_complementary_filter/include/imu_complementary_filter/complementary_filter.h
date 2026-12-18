@@ -46,6 +46,8 @@ class ComplementaryFilter
     bool setGainMag(double gain);
     double getGainAcc() const;
     double getGainMag() const;
+    bool setGravity(double gravity);
+    double getGravity() const;
 
     bool setBiasAlpha(double bias_alpha);
     double getBiasAlpha() const;
@@ -101,6 +103,9 @@ class ComplementaryFilter
     // Gain parameter for the complementary filter, belongs in [0, 1].
     double gain_acc_;
     double gain_mag_;
+
+    // Magnitude of gravity in m/s^2.
+    double gravity_;
 
     // Bias estimation gain parameter, belongs in [0, 1].
     double bias_alpha_;

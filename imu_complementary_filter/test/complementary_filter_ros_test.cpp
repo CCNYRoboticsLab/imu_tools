@@ -229,6 +229,60 @@ TEST_F(ComplementaryFilterRosTest, OrientationStddevCanBeChangedAtRuntime)
     EXPECT_DOUBLE_EQ(output.orientation_covariance[8], 0.25);
 }
 
+TEST_F(ComplementaryFilterRosTest, DefaultGravityIsEarthGravity)
+{
+    EXPECT_DOUBLE_EQ(filter_node_->get_parameter("gravity").as_double(),
+                     kGravity);
+}
+
+TEST_F(ComplementaryFilterRosTest, GravityCanBeChangedAtRuntime)
+{
+    constexpr double kMoonGravity = 1.62;
+    const double tilt = 0.3;
+
+    setParameter(rclcpp::Parameter("gain_acc", 1.0));
+    feed(0.0, 0.0, kGravity, 0.0);
+
+    // Tilt the filter away from level.
+    const double ay = kGravity * std::sin(tilt);
+    const double az = kGravity * std::cos(tilt);
+    std::optional<ImuMsg> output = feed(0.0, ay, az, 0.0);
+    ASSERT_TRUE(output.has_value());
+    EXPECT_NEAR(std::fabs(roll(*output)), tilt, 1e-6);
+
+    // With the default gravity, 1.62 m/s^2 is far from gravity, so the
+    // adaptive gain suppresses the accelerometer correction.
+    for (int i = 0; i < 20; i++)
+    {
+        output = feed(0.0, 0.0, kMoonGravity, 0.0);
+    }
+    ASSERT_TRUE(output.has_value());
+    EXPECT_NEAR(std::fabs(roll(*output)), tilt, 1e-6);
+
+    setParameter(rclcpp::Parameter("gravity", kMoonGravity));
+    EXPECT_DOUBLE_EQ(filter_node_->get_parameter("gravity").as_double(),
+                     kMoonGravity);
+
+    // Now the same acceleration magnitude is treated as gravity and corrects
+    // the orientation back toward identity.
+    for (int i = 0; i < 20; i++)
+    {
+        output = feed(0.0, 0.0, kMoonGravity, 0.0);
+    }
+    ASSERT_TRUE(output.has_value());
+    EXPECT_NEAR(roll(*output), 0.0, 1e-6);
+}
+
+TEST_F(ComplementaryFilterRosTest, NonPositiveGravityIsRejected)
+{
+    EXPECT_FALSE(filter_node_->set_parameter(rclcpp::Parameter("gravity", 0.0))
+                     .successful);
+    EXPECT_FALSE(filter_node_->set_parameter(rclcpp::Parameter("gravity", -1.0))
+                     .successful);
+    EXPECT_DOUBLE_EQ(filter_node_->get_parameter("gravity").as_double(),
+                     kGravity);
+}
+
 TEST_F(ComplementaryFilterRosTest, OutOfRangeGainsAreRejected)
 {
     for (const std::string name : {"gain_acc", "gain_mag", "bias_alpha"})
