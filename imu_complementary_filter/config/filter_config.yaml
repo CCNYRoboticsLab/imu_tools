@@ -1,6 +1,7 @@
 complementary_filter_gain_node:
   ros__parameters:
     gain_acc: 0.01
+    gravity: 9.81
     gain_mag: 0.01
     bias_alpha: 0.01
     do_bias_estimation: true
