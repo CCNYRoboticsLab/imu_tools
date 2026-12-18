@@ -39,12 +39,15 @@
 #include <tf2/LinearMath/Transform.hpp>
 #include <tf2/LinearMath/Vector3.hpp>
 
+#include <cmath>
 #include <functional>
 #include <string>
 
 namespace imu_tools {
 
 namespace {
+
+constexpr double kPi = 3.14159265358979323846;
 
 // Gains of the filter that must belong in [0, 1].
 bool isUnitIntervalParameter(const std::string& name)
@@ -140,8 +143,40 @@ void ComplementaryFilterROS::initializeParams()
     auto descriptor = rcl_interfaces::msg::ParameterDescriptor();
     descriptor.read_only = true;
 
+    const bool world_frame_set =
+        this->get_node_parameters_interface()->get_parameter_overrides().count(
+            "world_frame") > 0;
+
     fixed_frame_ =
         this->declare_parameter<std::string>("fixed_frame", "odom", descriptor);
+    const std::string world_frame =
+        this->declare_parameter<std::string>("world_frame", "nwu", descriptor);
+    if (world_frame == "nwu")
+    {
+        world_frame_ = WorldFrame::NWU;
+    } else if (world_frame == "enu")
+    {
+        world_frame_ = WorldFrame::ENU;
+    } else
+    {
+        RCLCPP_WARN(this->get_logger(),
+                    "The parameter world_frame was set to invalid value '%s'. "
+                    "Valid values are 'nwu' and 'enu'. Using 'nwu'.",
+                    world_frame.c_str());
+        world_frame_ = WorldFrame::NWU;
+    }
+    if (!world_frame_set)
+    {
+        // The default is planned to change to "enu" in a future release
+        // after the Lyrical distribution split (see issue #91).
+        RCLCPP_WARN(
+            this->get_logger(),
+            "world_frame was not set; using the current default \"nwu\". "
+            "Note: the default will change to \"enu\" in a future release "
+            "after the Lyrical distribution (see issue #91). Set world_frame "
+            "explicitly (\"nwu\" or \"enu\") to be robust against this "
+            "change.");
+    }
     use_mag_ = this->declare_parameter<bool>("use_mag", false, descriptor);
     publish_tf_ =
         this->declare_parameter<bool>("publish_tf", false, descriptor);
@@ -379,13 +414,20 @@ void ComplementaryFilterROS::publish(ImuMsg::ConstSharedPtr imu_msg_raw)
     double q0, q1, q2, q3;
     filter_.getOrientation(q0, q1, q2, q3);
     tf2::Quaternion q = hamiltonToTFQuaternion(q0, q1, q2, q3);
+    if (world_frame_ == WorldFrame::ENU)
+    {
+        tf2::Quaternion q_world;
+        q_world.setRPY(0.0, 0.0, kPi / 2.0);
+        q = q_world * q;
+        q.normalize();
+    }
 
     // Create and publish fitlered IMU message.
     ImuMsg::SharedPtr imu_msg = std::make_shared<ImuMsg>(*imu_msg_raw);
-    imu_msg->orientation.x = q1;
-    imu_msg->orientation.y = q2;
-    imu_msg->orientation.z = q3;
-    imu_msg->orientation.w = q0;
+    imu_msg->orientation.x = q.x();
+    imu_msg->orientation.y = q.y();
+    imu_msg->orientation.z = q.z();
+    imu_msg->orientation.w = q.w();
 
     imu_msg->orientation_covariance[0] = orientation_variance_;
     imu_msg->orientation_covariance[1] = 0.0;
@@ -432,10 +474,10 @@ void ComplementaryFilterROS::publish(ImuMsg::ConstSharedPtr imu_msg_raw)
         // Create and publish the ROS tf.
         geometry_msgs::msg::TransformStamped transform;
         transform.header.stamp = imu_msg_raw->header.stamp;
-        transform.transform.rotation.x = q1;
-        transform.transform.rotation.y = q2;
-        transform.transform.rotation.z = q3;
-        transform.transform.rotation.w = q0;
+        transform.transform.rotation.x = q.x();
+        transform.transform.rotation.y = q.y();
+        transform.transform.rotation.z = q.z();
+        transform.transform.rotation.w = q.w();
 
         if (reverse_tf_)
         {

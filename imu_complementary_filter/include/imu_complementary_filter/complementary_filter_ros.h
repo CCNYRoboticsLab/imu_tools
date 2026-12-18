@@ -87,6 +87,9 @@ class ComplementaryFilterROS : public rclcpp::Node
     rclcpp::node_interfaces::PostSetParametersCallbackHandle::SharedPtr
         post_set_parameters_callback_handle_;
 
+    // World frame convention of the published orientation.
+    enum class WorldFrame { NWU, ENU };
+
     // Parameters:
     bool use_mag_{};
     bool publish_tf_{};
@@ -94,6 +97,7 @@ class ComplementaryFilterROS : public rclcpp::Node
     double constant_dt_{};
     bool publish_debug_topics_{};
     std::string fixed_frame_;
+    WorldFrame world_frame_{WorldFrame::NWU};
     double orientation_variance_{};
     rclcpp::Duration time_jump_threshold_duration_{0, 0};
 

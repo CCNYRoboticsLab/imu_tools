@@ -7,6 +7,7 @@ complementary_filter_gain_node:
     do_adaptive_gain: true
     use_mag: false
     fixed_frame: "odom"
+    world_frame: "nwu"
     publish_tf: false
     reverse_tf: false
     constant_dt: 0.0
